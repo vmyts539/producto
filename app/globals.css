@@ -2,14 +2,17 @@
   --primary: #6366f1;
   --primary-dark: #4f46e5;
   --primary-light: #818cf8;
+  --primary-hover: #4f46e5;
   --secondary: #8b5cf6;
   --secondary-dark: #7c3aed;
   --accent: #ec4899;
   --accent-light: #f472b6;
   --success: #10b981;
   --warning: #f59e0b;
+  --warning-light: #fef3c7;
   --danger: #ef4444;
   --info: #3b82f6;
+  --secondary-light: #e9d5ff;
   
   --background: #ffffff;
   --surface: #f8fafc;

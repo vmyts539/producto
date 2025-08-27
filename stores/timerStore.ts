@@ -11,19 +11,24 @@ interface CompletedBlock {
 interface TimerStore extends TimerState {
   completedBlocks: CompletedBlock[]
   dayStartTime: Date | null
+  shouldNotify: boolean
+  lastNotifiedBlock: number | null
+  previousBlock: ScheduleBlock | null
+  nextBlockData: ScheduleBlock | null
   setSchedule: (schedule: Schedule) => void
   startTimer: () => void
   pauseTimer: () => void
   resumeTimer: () => void
   stopTimer: () => void
   nextBlock: () => void
-  previousBlock: () => void
+  goToPreviousBlock: () => void
   tick: () => void
   setTimeRemaining: (seconds: number) => void
   resetDay: () => void
   markBlockComplete: (blockIndex: number) => void
   syncWithRealTime: () => void
   getCurrentBlockFromTime: () => { blockIndex: number; timeRemaining: number } | null
+  setShouldNotify: (should: boolean) => void
 }
 
 export const useTimerStore = create<TimerStore>()(
@@ -38,6 +43,10 @@ export const useTimerStore = create<TimerStore>()(
       sessionStartTime: null,
       completedBlocks: [],
       dayStartTime: null,
+      shouldNotify: false,
+      lastNotifiedBlock: null,
+      previousBlock: null,
+      nextBlockData: null,
 
       setSchedule: (schedule) => {
         set({
@@ -48,7 +57,7 @@ export const useTimerStore = create<TimerStore>()(
       },
 
       syncWithRealTime: () => {
-        const { schedule, completedBlocks } = get()
+        const { schedule, completedBlocks, blockIndex: previousBlockIndex, lastNotifiedBlock } = get()
         if (!schedule) return
 
         const now = new Date()
@@ -101,10 +110,27 @@ export const useTimerStore = create<TimerStore>()(
           return
         }
 
+        // Check if block index changed (transition happened)
+        if (previousBlockIndex !== currentBlockIndex && previousBlockIndex !== undefined) {
+          // Block transition detected
+          const previousBlock = previousBlockIndex >= 0 ? schedule.blocks[previousBlockIndex] : null
+          const currentBlock = schedule.blocks[currentBlockIndex]
+          
+          // Trigger notification for the transition
+          if (lastNotifiedBlock !== previousBlockIndex) {
+            set({
+              shouldNotify: true,
+              lastNotifiedBlock: previousBlockIndex,
+              previousBlock: previousBlock,
+              nextBlockData: currentBlock
+            })
+          }
+        }
+
         // Check if this block was already marked as completed
         const isBlockCompleted = completedBlocks.some(
           cb => cb.blockIndex === currentBlockIndex && 
-          isSameDay(cb.completedAt, now)
+          isSameDay(new Date(cb.completedAt), now)
         )
 
         if (isBlockCompleted) {
@@ -113,7 +139,7 @@ export const useTimerStore = create<TimerStore>()(
           while (nextUncompletedIndex < schedule.blocks.length) {
             const isCompleted = completedBlocks.some(
               cb => cb.blockIndex === nextUncompletedIndex && 
-              isSameDay(cb.completedAt, now)
+              isSameDay(new Date(cb.completedAt), now)
             )
             if (!isCompleted) {
               break
@@ -190,12 +216,12 @@ export const useTimerStore = create<TimerStore>()(
       },
 
       markBlockComplete: (blockIndex) => {
-        const { completedBlocks } = get()
+        const { completedBlocks, schedule } = get()
         const now = new Date()
         
         // Check if already completed today
         const alreadyCompleted = completedBlocks.some(
-          cb => cb.blockIndex === blockIndex && isSameDay(cb.completedAt, now)
+          cb => cb.blockIndex === blockIndex && isSameDay(new Date(cb.completedAt), now)
         )
 
         if (!alreadyCompleted) {
@@ -207,8 +233,9 @@ export const useTimerStore = create<TimerStore>()(
           })
         }
 
-        // Move to next block
-        get().nextBlock()
+        // Don't automatically move to next block when marking past blocks
+        // Only sync with real time
+        get().syncWithRealTime()
       },
 
       startTimer: () => {
@@ -258,7 +285,7 @@ export const useTimerStore = create<TimerStore>()(
 
         while (nextIndex < schedule.blocks.length) {
           const isCompleted = completedBlocks.some(
-            cb => cb.blockIndex === nextIndex && isSameDay(cb.completedAt, now)
+            cb => cb.blockIndex === nextIndex && isSameDay(new Date(cb.completedAt), now)
           )
           if (!isCompleted) {
             break
@@ -282,7 +309,7 @@ export const useTimerStore = create<TimerStore>()(
         })
       },
 
-      previousBlock: () => {
+      goToPreviousBlock: () => {
         const { schedule, blockIndex } = get()
         if (!schedule || blockIndex === 0) return
 
@@ -298,17 +325,17 @@ export const useTimerStore = create<TimerStore>()(
       },
 
       tick: () => {
-        const { timeRemaining, isRunning, isPaused, completedBlocks, blockIndex } = get()
+        const { timeRemaining, isRunning, isPaused, completedBlocks, blockIndex, lastNotifiedBlock, schedule, currentBlock } = get()
         
-        if (!isRunning || isPaused) return
+        if (!isRunning || isPaused || !schedule) return
         
         if (timeRemaining > 0) {
           set({ timeRemaining: timeRemaining - 1 })
         } else {
-          // Block is complete, mark it and move to next
+          // Block is complete
           const now = new Date()
           const alreadyCompleted = completedBlocks.some(
-            cb => cb.blockIndex === blockIndex && isSameDay(cb.completedAt, now)
+            cb => cb.blockIndex === blockIndex && isSameDay(new Date(cb.completedAt), now)
           )
 
           if (!alreadyCompleted) {
@@ -320,8 +347,36 @@ export const useTimerStore = create<TimerStore>()(
             })
           }
           
+          // Find next block
+          let nextIndex = blockIndex + 1
+          while (nextIndex < schedule.blocks.length) {
+            const isCompleted = completedBlocks.some(
+              cb => cb.blockIndex === nextIndex && isSameDay(new Date(cb.completedAt), now)
+            )
+            if (!isCompleted) {
+              break
+            }
+            nextIndex++
+          }
+          
+          const nextBlockData = nextIndex < schedule.blocks.length ? schedule.blocks[nextIndex] : null
+          
+          // Trigger notification with block details
+          if (lastNotifiedBlock !== blockIndex) {
+            set({ 
+              shouldNotify: true,
+              lastNotifiedBlock: blockIndex,
+              previousBlock: currentBlock,
+              nextBlockData
+            })
+          }
+          
           get().nextBlock()
         }
+      },
+
+      setShouldNotify: (should) => {
+        set({ shouldNotify: should })
       },
 
       setTimeRemaining: (seconds) => {
@@ -335,7 +390,7 @@ export const useTimerStore = create<TimerStore>()(
         // Clear completed blocks for today
         const now = new Date()
         const filteredBlocks = get().completedBlocks.filter(
-          cb => !isSameDay(cb.completedAt, now)
+          cb => !isSameDay(new Date(cb.completedAt), now)
         )
         
         set({

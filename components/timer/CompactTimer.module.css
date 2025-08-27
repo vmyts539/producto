@@ -1,0 +1,128 @@
+.timerContainer {
+  width: 100%;
+}
+
+.timerCard {
+  background: var(--card);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 2rem;
+  box-shadow: var(--shadow-md);
+  border: 1px solid var(--border-light);
+  max-width: 420px;
+  margin: 0 auto;
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.03) 0%, rgba(139, 92, 246, 0.03) 100%);
+}
+
+.leftSection {
+  flex: 1;
+  min-width: 0;
+}
+
+.blockLabel {
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+  margin-bottom: 0.5rem;
+  font-weight: 600;
+}
+
+.timeDisplay {
+  font-size: 3rem;
+  font-weight: 700;
+  color: var(--text-primary);
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  margin-bottom: 0.5rem;
+}
+
+.blockType {
+  font-size: 0.875rem;
+  color: var(--text-secondary);
+  font-weight: 500;
+}
+
+.rightSection {
+  position: relative;
+}
+
+.progressCircle {
+  width: 160px;
+  height: 160px;
+}
+
+.centerButton {
+  cursor: pointer;
+  transition: all 0.2s;
+}
+
+.centerButton:hover circle {
+  fill: var(--surface-hover);
+}
+
+.centerButton:hover path {
+  fill: var(--primary);
+}
+
+.completedBadge {
+  position: absolute;
+  top: 0;
+  right: 0;
+  background: var(--success);
+  color: white;
+  width: 24px;
+  height: 24px;
+  border-radius: var(--radius-full);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.currentTimeLabel {
+  display: flex;
+  align-items: center;
+  gap: 0.25rem;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  margin-bottom: 0.75rem;
+}
+
+.blockName {
+  font-size: 1rem;
+  color: var(--text-primary);
+  font-weight: 600;
+  margin-top: 0.25rem;
+}
+
+.progressPercentage {
+  font-size: 1.75rem;
+  font-weight: 700;
+}
+
+.progressLabel {
+  font-size: 0.625rem;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
+}
+
+@media (max-width: 480px) {
+  .timerCard {
+    flex-direction: column;
+    text-align: center;
+    gap: 1.5rem;
+    padding: 1.25rem;
+  }
+
+  .timeDisplay {
+    font-size: 2.5rem;
+  }
+
+  .progressCircle {
+    width: 140px;
+    height: 140px;
+  }
+}

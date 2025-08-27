@@ -1,17 +1,28 @@
 'use client'
 
-import { useEffect } from 'react'
-import { TimerDisplay } from '@/components/timer/TimerDisplay'
+import { useEffect, useState } from 'react'
+import { CompactTimer } from '@/components/timer/CompactTimer'
+import { WorkdayProgress } from '@/components/timer/WorkdayProgress'
+import { NotificationSound } from '@/components/ui/NotificationSound'
 import { useTimerStore } from '@/stores/timerStore'
 import { DEFAULT_SCHEDULE } from '@/config/site'
-import { BarChart3, Clock, Coffee, Flame, Monitor, Utensils, FileText } from 'lucide-react'
+import { BarChart3, Clock, Coffee, Flame, Monitor, Utensils, FileText, Check, CheckCircle } from 'lucide-react'
 import styles from './page.module.css'
 
 export default function Home() {
   const setSchedule = useTimerStore(state => state.setSchedule)
   const schedule = useTimerStore(state => state.schedule)
+  const shouldNotify = useTimerStore(state => state.shouldNotify)
+  const setShouldNotify = useTimerStore(state => state.setShouldNotify)
+  const currentBlock = useTimerStore(state => state.currentBlock)
+  const completedBlocks = useTimerStore(state => state.completedBlocks)
+  const blockIndex = useTimerStore(state => state.blockIndex)
+  const previousBlock = useTimerStore(state => state.previousBlock)
+  const nextBlockData = useTimerStore(state => state.nextBlockData)
+  const [isClient, setIsClient] = useState(false)
 
   useEffect(() => {
+    setIsClient(true)
     // Initialize with default schedule if none exists
     if (!schedule) {
       setSchedule({
@@ -24,19 +35,82 @@ export default function Home() {
 
   const getTodayStats = () => {
     const today = new Date()
+    
+    // Calculate completed work blocks today
+    const completedToday = completedBlocks.filter(cb => {
+      const completedDate = new Date(cb.completedAt)
+      return isSameDay(completedDate, today) && 
+             DEFAULT_SCHEDULE.blocks[cb.blockIndex]?.type === 'work'
+    }).length
+    
+    // Calculate total focus time (completed work blocks * 60 minutes)
+    const focusMinutes = completedToday * 60
+    const focusHours = Math.floor(focusMinutes / 60)
+    const focusMins = focusMinutes % 60
+    
+    // Calculate break time taken (completed breaks * their duration)
+    const completedBreaks = completedBlocks.filter(cb => {
+      const completedDate = new Date(cb.completedAt)
+      return isSameDay(completedDate, today) && 
+             DEFAULT_SCHEDULE.blocks[cb.blockIndex]?.type === 'break'
+    })
+    
+    let breakMinutes = 0
+    completedBreaks.forEach(cb => {
+      breakMinutes += DEFAULT_SCHEDULE.blocks[cb.blockIndex]?.duration || 0
+    })
+    const breakHours = Math.floor(breakMinutes / 60)
+    const breakMins = breakMinutes % 60
+    
+    // Calculate current streak
+    let streak = 0
+    const now = new Date()
+    for (let i = 0; i < 30; i++) { // Check last 30 days
+      const checkDate = new Date(now)
+      checkDate.setDate(checkDate.getDate() - i)
+      
+      const hasCompletedWork = completedBlocks.some(cb => {
+        const completedDate = new Date(cb.completedAt)
+        return isSameDay(completedDate, checkDate) && 
+               DEFAULT_SCHEDULE.blocks[cb.blockIndex]?.type === 'work'
+      })
+      
+      if (hasCompletedWork) {
+        streak++
+      } else if (i > 0) { // Don't break on today if no completions yet
+        break
+      }
+    }
+    
     return {
       date: today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }),
-      completedBlocks: 0,
+      completedBlocks: completedToday,
       totalBlocks: DEFAULT_SCHEDULE.blocks.filter(b => b.type === 'work').length,
-      focusTime: '0h 0m',
-      breakTime: '0h 0m'
+      focusTime: `${focusHours}h ${focusMins}m`,
+      breakTime: `${breakHours}h ${breakMins}m`,
+      streak
     }
   }
 
-  const stats = getTodayStats()
+  const stats = isClient ? getTodayStats() : {
+    date: new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }),
+    completedBlocks: 0,
+    totalBlocks: DEFAULT_SCHEDULE.blocks.filter(b => b.type === 'work').length,
+    focusTime: '0h 0m',
+    breakTime: '0h 0m',
+    streak: 0
+  }
 
   return (
     <div className={styles.dashboard}>
+      <NotificationSound 
+        isPlaying={shouldNotify}
+        onDismiss={() => setShouldNotify(false)}
+        blockName={previousBlock?.name || 'Block'}
+        nextBlockName={nextBlockData?.name}
+        blockType={previousBlock?.type}
+        nextBlockType={nextBlockData?.type}
+      />
       <div className={styles.header}>
         <div>
           <h1 className={styles.title}>
@@ -86,39 +160,87 @@ export default function Home() {
             <Flame size={24} />
           </div>
           <div className={styles.statContent}>
-            <div className={styles.statValue}>0</div>
+            <div className={styles.statValue}>{stats.streak}</div>
             <div className={styles.statLabel}>Day Streak</div>
           </div>
         </div>
       </div>
 
+      <div className={styles.timerSection}>
+        <CompactTimer />
+      </div>
+
       <div className={styles.mainContent}>
-        <div className={styles.timerSection}>
-          <TimerDisplay />
+        <div className={styles.progressSection}>
+          <WorkdayProgress />
         </div>
 
         <div className={styles.scheduleSection}>
           <h2 className={styles.sectionTitle}>Today's Schedule</h2>
           <div className={styles.scheduleList}>
-            {DEFAULT_SCHEDULE.blocks.map((block, index) => (
-              <div 
-                key={index} 
-                className={`${styles.scheduleItem} ${styles[`scheduleItem-${block.type}`]}`}
-              >
-                <div className={styles.scheduleTime}>
-                  {getBlockTime(index)}
+            {isClient ? DEFAULT_SCHEDULE.blocks.map((block, index) => {
+              const currentBlockIndex = useTimerStore.getState().blockIndex
+              const isCurrentBlock = currentBlockIndex === index
+              const isPastBlock = index < currentBlockIndex
+              const isCompleted = useTimerStore.getState().completedBlocks.some(
+                cb => cb.blockIndex === index && 
+                isSameDay(new Date(cb.completedAt), new Date())
+              )
+              
+              return (
+                <div 
+                  key={index} 
+                  className={`${styles.scheduleItem} ${styles[`scheduleItem-${block.type}`]} ${isCurrentBlock ? styles.currentBlock : ''} ${isCompleted ? styles.completedBlock : ''} ${isPastBlock && !isCompleted ? styles.missedBlock : ''}`}
+                >
+                  <div className={styles.scheduleTime}>
+                    {getBlockTime(index)}
+                  </div>
+                  <div className={styles.scheduleDetails}>
+                    <div className={styles.scheduleName}>{block.name}</div>
+                    <div className={styles.scheduleDuration}>{block.duration} min</div>
+                  </div>
+                  {isCompleted && (
+                    <div className={styles.completedBadge}>
+                      <Check size={16} /> Completed
+                    </div>
+                  )}
+                  {isPastBlock && !isCompleted && block.type === 'work' && (
+                    <button 
+                      className={styles.markCompleteButton}
+                      onClick={() => useTimerStore.getState().markBlockComplete(index)}
+                    >
+                      <CheckCircle size={16} /> Mark Done
+                    </button>
+                  )}
+                  <div className={styles.scheduleType}>
+                    {block.type === 'work' ? <Monitor size={20} /> : 
+                     block.type === 'break' ? <Coffee size={20} /> :
+                     block.type === 'lunch' ? <Utensils size={20} /> : <FileText size={20} />}
+                  </div>
                 </div>
-                <div className={styles.scheduleDetails}>
-                  <div className={styles.scheduleName}>{block.name}</div>
-                  <div className={styles.scheduleDuration}>{block.duration} min</div>
+              )
+            }) : (
+              // Show static schedule on server side
+              DEFAULT_SCHEDULE.blocks.map((block, index) => (
+                <div 
+                  key={index} 
+                  className={`${styles.scheduleItem} ${styles[`scheduleItem-${block.type}`]}`}
+                >
+                  <div className={styles.scheduleTime}>
+                    {getBlockTime(index)}
+                  </div>
+                  <div className={styles.scheduleDetails}>
+                    <div className={styles.scheduleName}>{block.name}</div>
+                    <div className={styles.scheduleDuration}>{block.duration} min</div>
+                  </div>
+                  <div className={styles.scheduleType}>
+                    {block.type === 'work' ? <Monitor size={20} /> : 
+                     block.type === 'break' ? <Coffee size={20} /> :
+                     block.type === 'lunch' ? <Utensils size={20} /> : <FileText size={20} />}
+                  </div>
                 </div>
-                <div className={styles.scheduleType}>
-                  {block.type === 'work' ? <Monitor size={20} /> : 
-                   block.type === 'break' ? <Coffee size={20} /> :
-                   block.type === 'lunch' ? <Utensils size={20} /> : <FileText size={20} />}
-                </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
         </div>
       </div>
@@ -137,4 +259,10 @@ function getBlockTime(blockIndex: number): string {
   const minutes = totalMinutes % 60
   
   return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`
+}
+
+function isSameDay(date1: Date, date2: Date): boolean {
+  return date1.getFullYear() === date2.getFullYear() &&
+         date1.getMonth() === date2.getMonth() &&
+         date1.getDate() === date2.getDate()
 }
