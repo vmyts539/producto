@@ -11,16 +11,28 @@ export function CompactTimer() {
     formattedTime,
     progress,
     syncWithRealTime,
+    isRunning,
+    isPaused,
+    tick,
   } = useTimer()
 
-  // Sync with real time on mount and every 10 seconds for accuracy
+  // Initial sync with real time on mount only
   useEffect(() => {
     syncWithRealTime()
-    const interval = setInterval(() => {
-      syncWithRealTime()
-    }, 10000) // Check every 10 seconds
-    return () => clearInterval(interval)
-  }, [syncWithRealTime])
+  }, [])
+  
+  // Tick every second when running - this handles countdown and notifications
+  useEffect(() => {
+    let tickInterval: NodeJS.Timeout | null = null
+    if (isRunning && !isPaused) {
+      tickInterval = setInterval(() => {
+        tick()
+      }, 1000)
+    }
+    return () => {
+      if (tickInterval) clearInterval(tickInterval)
+    }
+  }, [isRunning, isPaused, tick])
 
   const getBlockColor = () => {
     if (!currentBlock) return 'var(--text-muted)'

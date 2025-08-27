@@ -41,6 +41,7 @@ export function NotificationSound({
       // Play sound
       if (audioRef.current) {
         audioRef.current.currentTime = 0
+        audioRef.current.volume = 0.5
         audioRef.current.play().catch(err => {
           console.log('Audio play failed:', err)
         })

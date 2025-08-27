@@ -57,8 +57,13 @@ export const useTimerStore = create<TimerStore>()(
       },
 
       syncWithRealTime: () => {
-        const { schedule, completedBlocks, blockIndex: previousBlockIndex, lastNotifiedBlock } = get()
+        const { schedule, completedBlocks, blockIndex: previousBlockIndex, lastNotifiedBlock, isRunning } = get()
         if (!schedule) return
+
+        // Don't sync if timer is actively running (let tick handle it)
+        if (isRunning) {
+          return
+        }
 
         const now = new Date()
         const currentTime = now.getHours() * 60 + now.getMinutes() // Current time in minutes from midnight
