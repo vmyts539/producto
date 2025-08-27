@@ -1,103 +1,140 @@
-import Image from "next/image";
+'use client'
+
+import { useEffect } from 'react'
+import { TimerDisplay } from '@/components/timer/TimerDisplay'
+import { useTimerStore } from '@/stores/timerStore'
+import { DEFAULT_SCHEDULE } from '@/config/site'
+import { BarChart3, Clock, Coffee, Flame, Monitor, Utensils, FileText } from 'lucide-react'
+import styles from './page.module.css'
 
 export default function Home() {
-  return (
-    <div className="font-sans grid grid-rows-[20px_1fr_20px] items-center justify-items-center min-h-screen p-8 pb-20 gap-16 sm:p-20">
-      <main className="flex flex-col gap-[32px] row-start-2 items-center sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={180}
-          height={38}
-          priority
-        />
-        <ol className="font-mono list-inside list-decimal text-sm/6 text-center sm:text-left">
-          <li className="mb-2 tracking-[-.01em]">
-            Get started by editing{" "}
-            <code className="bg-black/[.05] dark:bg-white/[.06] font-mono font-semibold px-1 py-0.5 rounded">
-              app/page.tsx
-            </code>
-            .
-          </li>
-          <li className="tracking-[-.01em]">
-            Save and see your changes instantly.
-          </li>
-        </ol>
+  const setSchedule = useTimerStore(state => state.setSchedule)
+  const schedule = useTimerStore(state => state.schedule)
 
-        <div className="flex gap-4 items-center flex-col sm:flex-row">
-          <a
-            className="rounded-full border border-solid border-transparent transition-colors flex items-center justify-center bg-foreground text-background gap-2 hover:bg-[#383838] dark:hover:bg-[#ccc] font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 sm:w-auto"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={20}
-              height={20}
-            />
-            Deploy now
-          </a>
-          <a
-            className="rounded-full border border-solid border-black/[.08] dark:border-white/[.145] transition-colors flex items-center justify-center hover:bg-[#f2f2f2] dark:hover:bg-[#1a1a1a] hover:border-transparent font-medium text-sm sm:text-base h-10 sm:h-12 px-4 sm:px-5 w-full sm:w-auto md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Read our docs
-          </a>
+  useEffect(() => {
+    // Initialize with default schedule if none exists
+    if (!schedule) {
+      setSchedule({
+        ...DEFAULT_SCHEDULE,
+        id: 'default',
+        userId: 'user1'
+      })
+    }
+  }, [schedule, setSchedule])
+
+  const getTodayStats = () => {
+    const today = new Date()
+    return {
+      date: today.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' }),
+      completedBlocks: 0,
+      totalBlocks: DEFAULT_SCHEDULE.blocks.filter(b => b.type === 'work').length,
+      focusTime: '0h 0m',
+      breakTime: '0h 0m'
+    }
+  }
+
+  const stats = getTodayStats()
+
+  return (
+    <div className={styles.dashboard}>
+      <div className={styles.header}>
+        <div>
+          <h1 className={styles.title}>
+            Welcome back! 
+          </h1>
+          <p className={styles.subtitle}>
+            {stats.date} · Ready to be productive?
+          </p>
         </div>
-      </main>
-      <footer className="row-start-3 flex gap-[24px] flex-wrap items-center justify-center">
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/file.svg"
-            alt="File icon"
-            width={16}
-            height={16}
-          />
-          Learn
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/window.svg"
-            alt="Window icon"
-            width={16}
-            height={16}
-          />
-          Examples
-        </a>
-        <a
-          className="flex items-center gap-2 hover:underline hover:underline-offset-4"
-          href="https://nextjs.org?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-          target="_blank"
-          rel="noopener noreferrer"
-        >
-          <Image
-            aria-hidden
-            src="/globe.svg"
-            alt="Globe icon"
-            width={16}
-            height={16}
-          />
-          Go to nextjs.org →
-        </a>
-      </footer>
+      </div>
+
+      <div className={styles.statsGrid}>
+        <div className={styles.statCard}>
+          <div className={styles.statIcon}>
+            <BarChart3 size={24} />
+          </div>
+          <div className={styles.statContent}>
+            <div className={styles.statValue}>
+              {stats.completedBlocks}/{stats.totalBlocks}
+            </div>
+            <div className={styles.statLabel}>Blocks Completed</div>
+          </div>
+        </div>
+
+        <div className={styles.statCard}>
+          <div className={styles.statIcon}>
+            <Clock size={24} />
+          </div>
+          <div className={styles.statContent}>
+            <div className={styles.statValue}>{stats.focusTime}</div>
+            <div className={styles.statLabel}>Focus Time</div>
+          </div>
+        </div>
+
+        <div className={styles.statCard}>
+          <div className={styles.statIcon}>
+            <Coffee size={24} />
+          </div>
+          <div className={styles.statContent}>
+            <div className={styles.statValue}>{stats.breakTime}</div>
+            <div className={styles.statLabel}>Break Time</div>
+          </div>
+        </div>
+
+        <div className={styles.statCard}>
+          <div className={styles.statIcon}>
+            <Flame size={24} />
+          </div>
+          <div className={styles.statContent}>
+            <div className={styles.statValue}>0</div>
+            <div className={styles.statLabel}>Day Streak</div>
+          </div>
+        </div>
+      </div>
+
+      <div className={styles.mainContent}>
+        <div className={styles.timerSection}>
+          <TimerDisplay />
+        </div>
+
+        <div className={styles.scheduleSection}>
+          <h2 className={styles.sectionTitle}>Today's Schedule</h2>
+          <div className={styles.scheduleList}>
+            {DEFAULT_SCHEDULE.blocks.map((block, index) => (
+              <div 
+                key={index} 
+                className={`${styles.scheduleItem} ${styles[`scheduleItem-${block.type}`]}`}
+              >
+                <div className={styles.scheduleTime}>
+                  {getBlockTime(index)}
+                </div>
+                <div className={styles.scheduleDetails}>
+                  <div className={styles.scheduleName}>{block.name}</div>
+                  <div className={styles.scheduleDuration}>{block.duration} min</div>
+                </div>
+                <div className={styles.scheduleType}>
+                  {block.type === 'work' ? <Monitor size={20} /> : 
+                   block.type === 'break' ? <Coffee size={20} /> :
+                   block.type === 'lunch' ? <Utensils size={20} /> : <FileText size={20} />}
+                </div>
+              </div>
+            ))}
+          </div>
+        </div>
+      </div>
     </div>
-  );
+  )
+}
+
+function getBlockTime(blockIndex: number): string {
+  let totalMinutes = 9 * 60 // Start at 9:00 AM
+  
+  for (let i = 0; i < blockIndex; i++) {
+    totalMinutes += DEFAULT_SCHEDULE.blocks[i].duration
+  }
+  
+  const hours = Math.floor(totalMinutes / 60)
+  const minutes = totalMinutes % 60
+  
+  return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`
 }
