@@ -52,10 +52,6 @@ export function WorkdayProgress() {
       if (block.type === 'work') {
         workBlockCounter++
         workNumber = workBlockCounter
-        // Debug: log work block positions
-        if (typeof window !== 'undefined') {
-          console.log(`Work Block ${workNumber}: ${block.name} at ${blockStartHour}:${blockStartMin.toString().padStart(2, '0')} - Angle: ${startAngle}`)
-        }
       }
       
       return {
@@ -242,7 +238,7 @@ export function WorkdayProgress() {
                 className={styles.blockSegment}
               />
               {/* Add inner labels for work blocks - show work block number only */}
-              {block.type === 'work' && block.workBlockNumber && (
+              {block.type === 'work' && (
                 <text
                   x={120 + 60 * Math.cos(((block.startAngle + block.endAngle) / 2) * Math.PI / 180)}
                   y={120 + 60 * Math.sin(((block.startAngle + block.endAngle) / 2) * Math.PI / 180)}
