@@ -1,28 +1,36 @@
 .progressContainer {
-  background: var(--card);
-  border-radius: var(--radius-lg);
-  padding: 1.5rem;
-  box-shadow: var(--shadow);
-  border: 1px solid var(--border-light);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 100%;
 }
 
 .title {
-  font-size: 1.25rem;
+  font-size: 0.875rem;
   font-weight: 600;
-  color: var(--text-primary);
-  margin-bottom: 1.5rem;
+  color: var(--text-muted);
+  margin-bottom: 1rem;
   text-align: center;
+  text-transform: uppercase;
+  letter-spacing: 0.1em;
 }
 
 .clockContainer {
   display: flex;
   justify-content: center;
   margin-bottom: 1rem;
+  position: relative;
+  padding: 10px;
+  background: var(--surface);
+  border-radius: 50%;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.05);
 }
 
 .progressClock {
-  width: 240px;
-  height: 240px;
+  width: 280px;
+  height: 280px;
 }
 
 .blockSegment {
@@ -42,13 +50,13 @@
 }
 
 .timeLabel {
-  font-size: 0.625rem;
+  font-size: 0.75rem;
   fill: var(--text-muted);
   font-weight: 500;
 }
 
 .centerTime {
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   font-weight: 700;
   fill: var(--text-primary);
 }
@@ -59,13 +67,7 @@
 }
 
 .legend {
-  display: flex;
-  justify-content: center;
-  gap: 1rem;
-  margin-bottom: 1rem;
-  padding: 0.75rem;
-  background: var(--surface);
-  border-radius: var(--radius-sm);
+  display: none;
 }
 
 .legendItem {
@@ -83,11 +85,10 @@
 }
 
 .stats {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 1rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--border-light);
+  display: flex;
+  justify-content: center;
+  gap: 4rem;
+  margin-top: 1rem;
 }
 
 .statItem {
@@ -96,8 +97,8 @@
 
 .statValue {
   display: block;
-  font-size: 1.25rem;
-  font-weight: 600;
+  font-size: 2rem;
+  font-weight: 700;
   color: var(--text-primary);
   margin-bottom: 0.25rem;
 }

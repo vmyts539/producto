@@ -166,16 +166,17 @@ export default function Home() {
         </div>
       </div>
 
-      <div className={styles.timerSection}>
-        <CompactTimer />
-      </div>
-
-      <div className={styles.mainContent}>
-        <div className={styles.progressSection}>
+      <div className={styles.unifiedTimerSection}>
+        <div className={styles.timerSide}>
+          <CompactTimer />
+        </div>
+        <div className={styles.divider} />
+        <div className={styles.progressSide}>
           <WorkdayProgress />
         </div>
+      </div>
 
-        <div className={styles.scheduleSection}>
+      <div className={styles.scheduleSection}>
           <h2 className={styles.sectionTitle}>Today's Schedule</h2>
           <div className={styles.scheduleList}>
             {isClient ? DEFAULT_SCHEDULE.blocks.map((block, index) => {
@@ -242,7 +243,6 @@ export default function Home() {
               ))
             )}
           </div>
-        </div>
       </div>
     </div>
   )

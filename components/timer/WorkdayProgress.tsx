@@ -31,14 +31,14 @@ export function WorkdayProgress() {
       
       // Convert to 12-hour format and calculate angle
       // 12 o'clock is at -90 degrees (top), 3 is at 0, 6 is at 90, 9 is at 180
-      const hour12 = blockStartHour % 12 || 12
+      const hour12 = blockStartHour % 12
       const startAngle = ((hour12 * 60 + blockStartMin) / 720) * 360 - 90
       
       accumulatedMinutes += block.duration
       const blockEndMinutes = startTimeInMinutes + accumulatedMinutes
       const blockEndHour = Math.floor(blockEndMinutes / 60)
       const blockEndMin = blockEndMinutes % 60
-      const endHour12 = blockEndHour % 12 || 12
+      const endHour12 = blockEndHour % 12
       const endAngle = ((endHour12 * 60 + blockEndMin) / 720) * 360 - 90
       
       const isCompleted = completedBlocks.some(
@@ -52,6 +52,10 @@ export function WorkdayProgress() {
       if (block.type === 'work') {
         workBlockCounter++
         workNumber = workBlockCounter
+        // Debug: log work block positions
+        if (typeof window !== 'undefined') {
+          console.log(`Work Block ${workNumber}: ${block.name} at ${blockStartHour}:${blockStartMin.toString().padStart(2, '0')} - Angle: ${startAngle}`)
+        }
       }
       
       return {
@@ -180,6 +184,15 @@ export function WorkdayProgress() {
       
       <div className={styles.clockContainer}>
         <svg className={styles.progressClock} viewBox="0 0 240 240">
+          {/* Background circle for contrast */}
+          <circle
+            cx="120"
+            cy="120"
+            r="110"
+            fill="var(--surface)"
+            stroke="var(--border)"
+            strokeWidth="1"
+          />
           {/* Outer circle for time labels */}
           <circle
             cx="120"

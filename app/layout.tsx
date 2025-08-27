@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
-import { Sidebar } from "@/components/ui/Sidebar";
+import { LayoutWrapper } from "@/components/layout/LayoutWrapper";
 import { Toaster } from "react-hot-toast";
 
 export const metadata: Metadata = {
@@ -16,12 +16,9 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body>
-        <div style={{ display: 'flex', minHeight: '100vh' }}>
-          <Sidebar />
-          <main style={{ flex: 1, marginLeft: '280px', padding: '2rem' }}>
-            {children}
-          </main>
-        </div>
+        <LayoutWrapper>
+          {children}
+        </LayoutWrapper>
         <Toaster 
           position="top-right"
           toastOptions={{

@@ -1,6 +1,6 @@
 'use client'
 
-import React from 'react'
+import React, { useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { 
@@ -12,13 +12,31 @@ import {
   Home,
   Menu,
   X,
-  Target
+  Target,
+  ChevronLeft,
+  ChevronRight
 } from 'lucide-react'
 import styles from './Sidebar.module.css'
 
 export function Sidebar() {
   const pathname = usePathname()
   const [isOpen, setIsOpen] = React.useState(false)
+  const [isCollapsed, setIsCollapsed] = React.useState(false)
+
+  // Load collapsed state from localStorage on mount
+  useEffect(() => {
+    const saved = localStorage.getItem('sidebarCollapsed')
+    if (saved) {
+      setIsCollapsed(JSON.parse(saved))
+    }
+  }, [])
+
+  // Save collapsed state to localStorage
+  const handleToggleCollapse = () => {
+    const newState = !isCollapsed
+    setIsCollapsed(newState)
+    localStorage.setItem('sidebarCollapsed', JSON.stringify(newState))
+  }
 
   const navItems = [
     { href: '/', label: 'Dashboard', icon: Home },
@@ -38,14 +56,21 @@ export function Sidebar() {
         {isOpen ? <X size={24} /> : <Menu size={24} />}
       </button>
 
-      <aside className={`${styles.sidebar} ${isOpen ? styles.sidebarOpen : ''}`}>
+      <aside className={`${styles.sidebar} ${isOpen ? styles.sidebarOpen : ''} ${isCollapsed ? styles.sidebarCollapsed : ''}`}>
         <div className={styles.sidebarHeader}>
           <div className={styles.logo}>
             <span className={styles.logoIcon}>
               <Target size={32} />
             </span>
-            <span className={styles.logoText}>Productor</span>
+            {!isCollapsed && <span className={styles.logoText}>Productor</span>}
           </div>
+          <button 
+            className={styles.collapseToggle}
+            onClick={handleToggleCollapse}
+            aria-label={isCollapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+          >
+            {isCollapsed ? <ChevronRight size={20} /> : <ChevronLeft size={20} />}
+          </button>
         </div>
 
         <nav className={styles.nav}>
@@ -59,9 +84,10 @@ export function Sidebar() {
                 href={item.href}
                 className={`${styles.navItem} ${isActive ? styles.navItemActive : ''}`}
                 onClick={() => setIsOpen(false)}
+                title={isCollapsed ? item.label : ''}
               >
                 <Icon size={20} className={styles.navIcon} />
-                <span className={styles.navLabel}>{item.label}</span>
+                {!isCollapsed && <span className={styles.navLabel}>{item.label}</span>}
               </Link>
             )
           })}
@@ -70,10 +96,12 @@ export function Sidebar() {
         <div className={styles.sidebarFooter}>
           <div className={styles.userInfo}>
             <div className={styles.userAvatar}>U</div>
-            <div className={styles.userDetails}>
-              <span className={styles.userName}>User</span>
-              <span className={styles.userStatus}>Ready to focus</span>
-            </div>
+            {!isCollapsed && (
+              <div className={styles.userDetails}>
+                <span className={styles.userName}>User</span>
+                <span className={styles.userStatus}>Ready to focus</span>
+              </div>
+            )}
           </div>
         </div>
       </aside>
