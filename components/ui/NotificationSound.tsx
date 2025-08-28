@@ -60,24 +60,40 @@ export function NotificationSound({
       const buffer = audioContext.createBuffer(1, bufferSize, sampleRate)
       const channel = buffer.getChannelData(0)
       
-      // Create a pattern of beeps (3 beeps per second)
-      const beepFrequency = 880 // A5 note
-      const beepDuration = 0.1 // 100ms per beep
-      const beepInterval = 0.333 // 3 beeps per second
+      // Create an alternating two-tone alarm sound (like emergency sirens)
+      const frequency1 = 800 // Lower tone
+      const frequency2 = 1200 // Higher tone
+      const alternateInterval = 0.3 // Switch tones every 300ms
+      const volume = 0.5 // Louder than before (was 0.3)
       
       for (let i = 0; i < bufferSize; i++) {
         const time = i / sampleRate
-        const timeInBeep = time % beepInterval
+        const currentInterval = Math.floor(time / alternateInterval)
+        const isHighTone = currentInterval % 2 === 1
+        const frequency = isHighTone ? frequency2 : frequency1
         
-        if (timeInBeep < beepDuration) {
-          // Generate sine wave for beep
-          channel[i] = Math.sin(2 * Math.PI * beepFrequency * time) * 0.3
-          // Add envelope for smoother sound
-          const envelope = Math.min(1, timeInBeep * 20) * Math.min(1, (beepDuration - timeInBeep) * 20)
-          channel[i] *= envelope
-        } else {
-          channel[i] = 0
+        // Generate continuous sine wave with alternating frequency
+        let sample = Math.sin(2 * Math.PI * frequency * time) * volume
+        
+        // Add a second harmonic for richer sound
+        sample += Math.sin(2 * Math.PI * frequency * 2 * time) * (volume * 0.3)
+        
+        // Add slight tremolo effect for urgency
+        const tremolo = 1 + Math.sin(2 * Math.PI * 8 * time) * 0.1
+        sample *= tremolo
+        
+        // Smooth transitions between frequencies
+        const transitionTime = 0.01 // 10ms transition
+        const timeInInterval = time % alternateInterval
+        if (timeInInterval < transitionTime) {
+          const fadeIn = timeInInterval / transitionTime
+          sample *= fadeIn
+        } else if (timeInInterval > alternateInterval - transitionTime) {
+          const fadeOut = (alternateInterval - timeInInterval) / transitionTime
+          sample *= fadeOut
         }
+        
+        channel[i] = sample
       }
       
       // Create and play the source
