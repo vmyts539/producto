@@ -100,7 +100,7 @@ export function WorkdayProgress() {
   
   const currentTimeAngle = getCurrentTimeAngle()
   
-  const getBlockColor = (block: any) => {
+  const getBlockColor = (block: ReturnType<typeof calculateBlockAngles>[number]) => {
     if (block.isCompleted) return 'var(--success)'
     if (block.isCurrent) return 'var(--primary)'
     

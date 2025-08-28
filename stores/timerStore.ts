@@ -57,23 +57,28 @@ export const useTimerStore = create<TimerStore>()(
       },
 
       syncWithRealTime: () => {
-        const { schedule, completedBlocks, blockIndex: previousBlockIndex, lastNotifiedBlock, isRunning } = get()
+        const { schedule, completedBlocks, blockIndex: previousBlockIndex, lastNotifiedBlock } = get()
         if (!schedule) return
 
-        // Don't sync if timer is actively running (let tick handle it)
-        if (isRunning) {
-          return
-        }
-
         const now = new Date()
-        const currentTime = now.getHours() * 60 + now.getMinutes() // Current time in minutes from midnight
+        
+        // Clean up old completed blocks from previous days
+        const todayBlocks = completedBlocks.filter(cb => isSameDay(new Date(cb.completedAt), now))
+        const cleanedBlocks = todayBlocks.length !== completedBlocks.length ? todayBlocks : completedBlocks
+        if (todayBlocks.length !== completedBlocks.length) {
+          set({ completedBlocks: todayBlocks })
+        }
+        
+        // Get exact current time including seconds
+        const currentTimeMinutes = now.getHours() * 60 + now.getMinutes()
+        const currentSeconds = now.getSeconds()
         
         // Parse start time (e.g., "09:00")
         const [startHour, startMinute] = schedule.startTime.split(':').map(Number)
         const scheduleStartMinutes = startHour * 60 + startMinute
         
         // If before schedule start, set to first block
-        if (currentTime < scheduleStartMinutes) {
+        if (currentTimeMinutes < scheduleStartMinutes) {
           const firstBlock = schedule.blocks[0]
           set({
             blockIndex: 0,
@@ -88,15 +93,15 @@ export const useTimerStore = create<TimerStore>()(
         // Calculate which block we should be in
         let accumulatedMinutes = scheduleStartMinutes
         let currentBlockIndex = -1
-        let timeIntoCurrentBlock = 0
+        let timeIntoCurrentBlockMinutes = 0
 
         for (let i = 0; i < schedule.blocks.length; i++) {
           const blockDuration = schedule.blocks[i].duration
           const blockEndTime = accumulatedMinutes + blockDuration
 
-          if (currentTime >= accumulatedMinutes && currentTime < blockEndTime) {
+          if (currentTimeMinutes >= accumulatedMinutes && currentTimeMinutes < blockEndTime) {
             currentBlockIndex = i
-            timeIntoCurrentBlock = currentTime - accumulatedMinutes
+            timeIntoCurrentBlockMinutes = currentTimeMinutes - accumulatedMinutes
             break
           }
           
@@ -121,19 +126,31 @@ export const useTimerStore = create<TimerStore>()(
           const previousBlock = previousBlockIndex >= 0 ? schedule.blocks[previousBlockIndex] : null
           const currentBlock = schedule.blocks[currentBlockIndex]
           
+          // Mark the previous block as completed if it hasn't been already
+          if (previousBlock && previousBlockIndex >= 0) {
+            const alreadyCompleted = cleanedBlocks.some(
+              cb => cb.blockIndex === previousBlockIndex && isSameDay(new Date(cb.completedAt), now)
+            )
+            
+            if (!alreadyCompleted) {
+              cleanedBlocks.push({ blockIndex: previousBlockIndex, completedAt: now })
+            }
+          }
+          
           // Trigger notification for the transition
           if (lastNotifiedBlock !== previousBlockIndex) {
             set({
               shouldNotify: true,
               lastNotifiedBlock: previousBlockIndex,
               previousBlock: previousBlock,
-              nextBlockData: currentBlock
+              nextBlockData: currentBlock,
+              completedBlocks: [...cleanedBlocks]
             })
           }
         }
 
         // Check if this block was already marked as completed
-        const isBlockCompleted = completedBlocks.some(
+        const isBlockCompleted = cleanedBlocks.some(
           cb => cb.blockIndex === currentBlockIndex && 
           isSameDay(new Date(cb.completedAt), now)
         )
@@ -142,7 +159,7 @@ export const useTimerStore = create<TimerStore>()(
           // Move to next uncompleted block or set as paused
           let nextUncompletedIndex = currentBlockIndex + 1
           while (nextUncompletedIndex < schedule.blocks.length) {
-            const isCompleted = completedBlocks.some(
+            const isCompleted = cleanedBlocks.some(
               cb => cb.blockIndex === nextUncompletedIndex && 
               isSameDay(new Date(cb.completedAt), now)
             )
@@ -172,17 +189,19 @@ export const useTimerStore = create<TimerStore>()(
             })
           }
         } else {
-          // Set current block with remaining time
+          // Set current block with exact remaining time including seconds
           const currentBlock = schedule.blocks[currentBlockIndex]
-          const remainingMinutes = currentBlock.duration - timeIntoCurrentBlock
+          const totalBlockSeconds = currentBlock.duration * 60
+          const secondsIntoBlock = (timeIntoCurrentBlockMinutes * 60) + currentSeconds
+          const remainingSeconds = totalBlockSeconds - secondsIntoBlock
           
           set({
             blockIndex: currentBlockIndex,
             currentBlock,
-            timeRemaining: minutesToSeconds(remainingMinutes),
+            timeRemaining: Math.max(0, remainingSeconds),
             isRunning: true,
             isPaused: false,
-            dayStartTime: new Date(now.getTime() - timeIntoCurrentBlock * 60000)
+            dayStartTime: new Date(now.getTime() - secondsIntoBlock * 1000)
           })
         }
       },
@@ -192,12 +211,13 @@ export const useTimerStore = create<TimerStore>()(
         if (!schedule) return null
 
         const now = new Date()
-        const currentTime = now.getHours() * 60 + now.getMinutes()
+        const currentTimeMinutes = now.getHours() * 60 + now.getMinutes()
+        const currentSeconds = now.getSeconds()
         
         const [startHour, startMinute] = schedule.startTime.split(':').map(Number)
         const scheduleStartMinutes = startHour * 60 + startMinute
         
-        if (currentTime < scheduleStartMinutes) return null
+        if (currentTimeMinutes < scheduleStartMinutes) return null
 
         let accumulatedMinutes = scheduleStartMinutes
         
@@ -205,12 +225,14 @@ export const useTimerStore = create<TimerStore>()(
           const blockDuration = schedule.blocks[i].duration
           const blockEndTime = accumulatedMinutes + blockDuration
 
-          if (currentTime >= accumulatedMinutes && currentTime < blockEndTime) {
-            const timeIntoBlock = currentTime - accumulatedMinutes
-            const remainingMinutes = blockDuration - timeIntoBlock
+          if (currentTimeMinutes >= accumulatedMinutes && currentTimeMinutes < blockEndTime) {
+            const timeIntoBlockMinutes = currentTimeMinutes - accumulatedMinutes
+            const totalBlockSeconds = blockDuration * 60
+            const secondsIntoBlock = (timeIntoBlockMinutes * 60) + currentSeconds
+            const remainingSeconds = totalBlockSeconds - secondsIntoBlock
             return {
               blockIndex: i,
-              timeRemaining: minutesToSeconds(remainingMinutes)
+              timeRemaining: Math.max(0, remainingSeconds)
             }
           }
           
@@ -221,7 +243,7 @@ export const useTimerStore = create<TimerStore>()(
       },
 
       markBlockComplete: (blockIndex) => {
-        const { completedBlocks, schedule } = get()
+        const { completedBlocks } = get()
         const now = new Date()
         
         // Check if already completed today
@@ -337,7 +359,7 @@ export const useTimerStore = create<TimerStore>()(
         if (timeRemaining > 0) {
           set({ timeRemaining: timeRemaining - 1 })
         } else {
-          // Block is complete
+          // Block is complete - mark ALL block types as completed (work, break, lunch, etc.)
           const now = new Date()
           const alreadyCompleted = completedBlocks.some(
             cb => cb.blockIndex === blockIndex && isSameDay(new Date(cb.completedAt), now)
@@ -413,13 +435,9 @@ export const useTimerStore = create<TimerStore>()(
     {
       name: 'timer-storage',
       partialize: (state) => ({
-        blockIndex: state.blockIndex,
-        timeRemaining: state.timeRemaining,
-        isPaused: state.isPaused,
-        sessionStartTime: state.sessionStartTime,
         completedBlocks: state.completedBlocks,
-        dayStartTime: state.dayStartTime,
         schedule: state.schedule,
+        lastNotifiedBlock: state.lastNotifiedBlock,
       }),
     }
   )

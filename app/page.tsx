@@ -14,9 +14,7 @@ export default function Home() {
   const schedule = useTimerStore(state => state.schedule)
   const shouldNotify = useTimerStore(state => state.shouldNotify)
   const setShouldNotify = useTimerStore(state => state.setShouldNotify)
-  const currentBlock = useTimerStore(state => state.currentBlock)
   const completedBlocks = useTimerStore(state => state.completedBlocks)
-  const blockIndex = useTimerStore(state => state.blockIndex)
   const previousBlock = useTimerStore(state => state.previousBlock)
   const nextBlockData = useTimerStore(state => state.nextBlockData)
   const [isClient, setIsClient] = useState(false)
@@ -48,11 +46,12 @@ export default function Home() {
     const focusHours = Math.floor(focusMinutes / 60)
     const focusMins = focusMinutes % 60
     
-    // Calculate break time taken (completed breaks * their duration)
+    // Calculate break time taken (completed breaks and lunch * their duration)
     const completedBreaks = completedBlocks.filter(cb => {
       const completedDate = new Date(cb.completedAt)
+      const blockType = DEFAULT_SCHEDULE.blocks[cb.blockIndex]?.type
       return isSameDay(completedDate, today) && 
-             DEFAULT_SCHEDULE.blocks[cb.blockIndex]?.type === 'break'
+             (blockType === 'break' || blockType === 'lunch')
     })
     
     let breakMinutes = 0
@@ -177,7 +176,7 @@ export default function Home() {
       </div>
 
       <div className={styles.scheduleSection}>
-          <h2 className={styles.sectionTitle}>Today's Schedule</h2>
+          <h2 className={styles.sectionTitle}>Today&apos;s Schedule</h2>
           <div className={styles.scheduleList}>
             {isClient ? DEFAULT_SCHEDULE.blocks.map((block, index) => {
               const currentBlockIndex = useTimerStore.getState().blockIndex

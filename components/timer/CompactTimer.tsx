@@ -16,10 +16,17 @@ export function CompactTimer() {
     tick,
   } = useTimer()
 
-  // Initial sync with real time on mount only
+  // Initial sync with real time on mount and periodic sync every 5 seconds
   useEffect(() => {
     syncWithRealTime()
-  }, [])
+    
+    // Sync every 5 seconds to ensure accurate time display
+    const syncInterval = setInterval(() => {
+      syncWithRealTime()
+    }, 5000)
+    
+    return () => clearInterval(syncInterval)
+  }, [syncWithRealTime])
   
   // Tick every second when running - this handles countdown and notifications
   useEffect(() => {
@@ -55,7 +62,7 @@ export function CompactTimer() {
   return (
     <div className={styles.timerContainer}>
       <div className={styles.timerCard}>
-        <div className={styles.leftSection}>
+        <div className={styles.topSection}>
           <div className={styles.currentTimeLabel}>
             <Clock size={14} />
             <span>{getCurrentTime()}</span>
@@ -69,7 +76,7 @@ export function CompactTimer() {
           </div>
         </div>
 
-        <div className={styles.rightSection}>
+        <div className={styles.bottomSection}>
           <svg className={styles.progressCircle} viewBox="0 0 160 160">
             {/* Background circle */}
             <circle

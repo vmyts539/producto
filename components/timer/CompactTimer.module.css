@@ -4,15 +4,22 @@
 
 .timerCard {
   display: flex;
+  flex-direction: column;
   align-items: center;
-  justify-content: space-between;
-  gap: 3rem;
+  justify-content: center;
+  gap: 2rem;
   width: 100%;
 }
 
-.leftSection {
-  flex: 1;
-  min-width: 0;
+.topSection {
+  text-align: center;
+  width: 100%;
+}
+
+.bottomSection {
+  position: relative;
+  display: flex;
+  justify-content: center;
 }
 
 .blockLabel {
@@ -25,7 +32,7 @@
 }
 
 .timeDisplay {
-  font-size: 5.5rem;
+  font-size: 7rem;
   font-weight: 700;
   color: var(--text-primary);
   line-height: 1;
@@ -37,10 +44,6 @@
   font-size: 0.875rem;
   color: var(--text-secondary);
   font-weight: 500;
-}
-
-.rightSection {
-  position: relative;
 }
 
 .progressCircle {

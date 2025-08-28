@@ -15,7 +15,6 @@ export function TimerDisplay() {
     startTimer,
     pauseTimer,
     resumeTimer,
-    stopTimer,
     nextBlock,
     markBlockComplete,
     syncWithRealTime,
