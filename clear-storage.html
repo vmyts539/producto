@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html>
+<head><title>Clear Storage</title></head>
+<body>
+<script>
+localStorage.removeItem('timer-storage');
+console.log('Cleared timer-storage from localStorage');
+alert('Storage cleared! You can close this page.');
+</script>
+</body>
+</html>
+EOF && open clear-storage.html && sleep 2 && rm clear-storage.html

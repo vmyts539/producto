@@ -10,9 +10,19 @@ export function WorkdayProgress() {
   const completedBlocks = useTimerStore(state => state.completedBlocks)
   const currentBlockIndex = useTimerStore(state => state.blockIndex)
   const [mounted, setMounted] = useState(false)
+  const [currentTime, setCurrentTime] = useState(new Date())
   
   useEffect(() => {
     setMounted(true)
+  }, [])
+  
+  // Update current time every second
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentTime(new Date())
+    }, 1000)
+    
+    return () => clearInterval(interval)
   }, [])
   
   // Calculate angles for each block on the clock
@@ -87,13 +97,14 @@ export function WorkdayProgress() {
   
   // Calculate current time position
   const getCurrentTimeAngle = () => {
-    const now = new Date()
-    const currentHour = now.getHours()
-    const currentMinute = now.getMinutes()
+    const currentHour = currentTime.getHours()
+    const currentMinute = currentTime.getMinutes()
+    const currentSecond = currentTime.getSeconds()
     
-    // Convert to 12-hour format and calculate angle
+    // Convert to 12-hour format and calculate angle with seconds for smooth movement
     const hour12 = currentHour % 12 || 12
-    const angle = ((hour12 * 60 + currentMinute) / 720) * 360 - 90
+    const totalMinutes = hour12 * 60 + currentMinute + (currentSecond / 60)
+    const angle = (totalMinutes / 720) * 360 - 90
     
     return angle
   }
@@ -123,8 +134,7 @@ export function WorkdayProgress() {
 
   // Calculate time stats
   const getTimeStats = () => {
-    const now = new Date()
-    const currentTimeInMinutes = now.getHours() * 60 + now.getMinutes()
+    const currentTimeInMinutes = currentTime.getHours() * 60 + currentTime.getMinutes()
     
     const [startHour, startMinute] = DEFAULT_SCHEDULE.startTime.split(':').map(Number)
     const scheduleStartMinutes = startHour * 60 + startMinute
@@ -267,16 +277,39 @@ export function WorkdayProgress() {
 
           {/* Current time indicator - drawn before center circle for proper layering */}
           {currentTimeAngle !== null && (
-            <line
-              x1="120"
-              y1="120"
-              x2={120 + 85 * Math.cos(currentTimeAngle * Math.PI / 180)}
-              y2={120 + 85 * Math.sin(currentTimeAngle * Math.PI / 180)}
-              stroke="var(--danger)"
-              strokeWidth="3"
-              strokeLinecap="round"
-              style={{ zIndex: 10 }}
-            />
+            <>
+              {/* Subtle glow effect */}
+              <line
+                x1="120"
+                y1="120"
+                x2={120 + 85 * Math.cos(currentTimeAngle * Math.PI / 180)}
+                y2={120 + 85 * Math.sin(currentTimeAngle * Math.PI / 180)}
+                stroke="var(--danger)"
+                strokeWidth="5"
+                strokeLinecap="round"
+                opacity="0.3"
+                style={{ zIndex: 10 }}
+              />
+              {/* Main indicator line */}
+              <line
+                x1="120"
+                y1="120"
+                x2={120 + 85 * Math.cos(currentTimeAngle * Math.PI / 180)}
+                y2={120 + 85 * Math.sin(currentTimeAngle * Math.PI / 180)}
+                stroke="var(--danger)"
+                strokeWidth="3"
+                strokeLinecap="round"
+                style={{ zIndex: 10 }}
+              />
+              {/* Tip circle for better visibility */}
+              <circle
+                cx={120 + 85 * Math.cos(currentTimeAngle * Math.PI / 180)}
+                cy={120 + 85 * Math.sin(currentTimeAngle * Math.PI / 180)}
+                r="4"
+                fill="var(--danger)"
+                style={{ zIndex: 10 }}
+              />
+            </>
           )}
 
           {/* Center circle */}
