@@ -16,14 +16,14 @@ export function CompactTimer() {
     tick,
   } = useTimer()
 
-  // Initial sync with real time on mount and periodic sync every 5 seconds
+  // Initial sync with real time on mount and periodic sync every second
   useEffect(() => {
     syncWithRealTime()
     
-    // Sync every 5 seconds to ensure accurate time display
+    // Sync every second to ensure we catch block transitions
     const syncInterval = setInterval(() => {
       syncWithRealTime()
-    }, 5000)
+    }, 1000)
     
     return () => clearInterval(syncInterval)
   }, [syncWithRealTime])

@@ -346,3 +346,12 @@ interface ScheduleBlock {
 - `/components/ui/NotificationSound.tsx` - Notification system
 - `/app/page.tsx` - Main dashboard with stats and schedule
 - `/config/site.ts` - Default schedule configuration
+
+## Important Development Guidelines
+
+### Code Quality Checks
+**ALWAYS** run the following commands after implementing any feature or making code changes:
+- `npm run type-check` - Ensures no TypeScript errors
+- `npm run lint` - Checks for ESLint issues
+
+These checks MUST pass before considering any feature complete. Fix any errors or warnings before moving on to the next task.

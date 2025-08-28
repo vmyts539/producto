@@ -62,6 +62,9 @@ export const useTimerStore = create<TimerStore>()(
 
         const now = new Date()
         
+        // Store the current block index before calculating new one
+        const storedBlockIndex = previousBlockIndex
+        
         // Clean up old completed blocks from previous days
         const todayBlocks = completedBlocks.filter(cb => isSameDay(new Date(cb.completedAt), now))
         const cleanedBlocks = todayBlocks.length !== completedBlocks.length ? todayBlocks : completedBlocks
@@ -121,27 +124,35 @@ export const useTimerStore = create<TimerStore>()(
         }
 
         // Check if block index changed (transition happened)
-        if (previousBlockIndex !== currentBlockIndex && previousBlockIndex !== undefined) {
+        // Use storedBlockIndex for comparison and check it's a valid number
+        if (typeof storedBlockIndex === 'number' && storedBlockIndex !== currentBlockIndex) {
           // Block transition detected
-          const previousBlock = previousBlockIndex >= 0 ? schedule.blocks[previousBlockIndex] : null
-          const currentBlock = schedule.blocks[currentBlockIndex]
+          const previousBlock = storedBlockIndex >= 0 ? schedule.blocks[storedBlockIndex] : null
+          const currentBlock = currentBlockIndex >= 0 ? schedule.blocks[currentBlockIndex] : null
           
           // Mark the previous block as completed if it hasn't been already
-          if (previousBlock && previousBlockIndex >= 0) {
+          if (previousBlock && storedBlockIndex >= 0) {
             const alreadyCompleted = cleanedBlocks.some(
-              cb => cb.blockIndex === previousBlockIndex && isSameDay(new Date(cb.completedAt), now)
+              cb => cb.blockIndex === storedBlockIndex && isSameDay(new Date(cb.completedAt), now)
             )
             
             if (!alreadyCompleted) {
-              cleanedBlocks.push({ blockIndex: previousBlockIndex, completedAt: now })
+              cleanedBlocks.push({ blockIndex: storedBlockIndex, completedAt: now })
             }
           }
           
           // Trigger notification for the transition
-          if (lastNotifiedBlock !== previousBlockIndex) {
+          // Check if we haven't notified for this specific transition yet
+          if (currentBlockIndex >= 0 && lastNotifiedBlock !== storedBlockIndex) {
+            console.log('Block transition detected!', {
+              from: storedBlockIndex,
+              to: currentBlockIndex,
+              previousBlock: previousBlock?.name,
+              nextBlock: currentBlock?.name
+            })
             set({
               shouldNotify: true,
-              lastNotifiedBlock: previousBlockIndex,
+              lastNotifiedBlock: storedBlockIndex,
               previousBlock: previousBlock,
               nextBlockData: currentBlock,
               completedBlocks: [...cleanedBlocks]

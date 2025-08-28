@@ -100,15 +100,21 @@ export default function Home() {
     streak: 0
   }
 
+  // Test notification sound (remove after testing)
+  const [testSound, setTestSound] = useState(false)
+
   return (
     <div className={styles.dashboard}>
       <NotificationSound 
-        isPlaying={shouldNotify}
-        onDismiss={() => setShouldNotify(false)}
-        blockName={previousBlock?.name || 'Block'}
-        nextBlockName={nextBlockData?.name}
-        blockType={previousBlock?.type}
-        nextBlockType={nextBlockData?.type}
+        isPlaying={shouldNotify || testSound}
+        onDismiss={() => {
+          setShouldNotify(false)
+          setTestSound(false)
+        }}
+        blockName={previousBlock?.name || 'Work Block'}
+        nextBlockName={nextBlockData?.name || 'Break'}
+        blockType={previousBlock?.type || 'work'}
+        nextBlockType={nextBlockData?.type || 'break'}
       />
       <div className={styles.header}>
         <div>
@@ -118,6 +124,40 @@ export default function Home() {
           <p className={styles.subtitle}>
             {stats.date} · Ready to be productive?
           </p>
+        </div>
+        {/* Test buttons - remove after testing */}
+        <div style={{ display: 'flex', gap: '10px' }}>
+          <button 
+            onClick={() => setTestSound(true)}
+            style={{
+              padding: '8px 16px',
+              backgroundColor: '#8b5cf6',
+              color: 'white',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'pointer'
+            }}
+          >
+            Test Sound (5s)
+          </button>
+          <button 
+            onClick={() => {
+              // Force a block transition by setting time to 0
+              const store = useTimerStore.getState()
+              store.setTimeRemaining(0)
+              store.tick()
+            }}
+            style={{
+              padding: '8px 16px',
+              backgroundColor: '#ef4444',
+              color: 'white',
+              border: 'none',
+              borderRadius: '4px',
+              cursor: 'pointer'
+            }}
+          >
+            Force Block End
+          </button>
         </div>
       </div>
 
