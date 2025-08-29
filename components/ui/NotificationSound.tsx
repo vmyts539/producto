@@ -38,11 +38,20 @@ export function NotificationSound({
 
   const playNotificationSound = useCallback(() => {
     try {
-      // Create audio element if it doesn't exist
-      if (!audioRef.current) {
-        audioRef.current = new Audio('/mission-success.mp3')
-        audioRef.current.volume = 0.7 // Adjust volume as needed
+      // Determine which sound file to use based on the transition
+      let soundFile = '/mission-success.mp3' // default
+
+      if (blockType === 'work' && (nextBlockType === 'break' || nextBlockType === 'lunch')) {
+        // End of work block -> start of break/lunch
+        soundFile = '/mission-success.mp3'
+      } else if ((blockType === 'break' || blockType === 'lunch') && nextBlockType === 'work') {
+        // End of break/lunch -> start of work
+        soundFile = '/here-we-go-again.mp3'
       }
+
+      // Create new audio element with the appropriate sound file
+      audioRef.current = new Audio(soundFile)
+      audioRef.current.volume = 0.7 // Adjust volume as needed
 
       // Reset and play
       audioRef.current.currentTime = 0
@@ -57,7 +66,7 @@ export function NotificationSound({
     } catch (err) {
       console.error('Failed to play notification sound:', err)
     }
-  }, [handleDismiss])
+  }, [blockType, nextBlockType, handleDismiss])
 
   useEffect(() => {
     if (isPlaying) {

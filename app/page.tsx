@@ -18,6 +18,7 @@ export default function Home() {
   const previousBlock = useTimerStore(state => state.previousBlock)
   const nextBlockData = useTimerStore(state => state.nextBlockData)
   const [isClient, setIsClient] = useState(false)
+  const [audioEnabled, setAudioEnabled] = useState(false)
 
   useEffect(() => {
     setIsClient(true)
@@ -30,6 +31,20 @@ export default function Home() {
       })
     }
   }, [schedule, setSchedule])
+
+  const enableAudio = () => {
+    // Create and immediately play/pause a silent audio to unlock autoplay
+    const audio = new Audio('/mission-success.mp3')
+    audio.volume = 0
+    audio.play().then(() => {
+      audio.pause()
+      audio.currentTime = 0
+      audio.volume = 0.7
+      setAudioEnabled(true)
+    }).catch(err => {
+      console.error('Failed to enable audio:', err)
+    })
+  }
 
   const getTodayStats = () => {
     const today = new Date()
@@ -127,6 +142,21 @@ export default function Home() {
         </div>
         {/* Test buttons - remove after testing */}
         <div style={{ display: 'flex', gap: '10px' }}>
+          {!audioEnabled && (
+            <button 
+              onClick={enableAudio}
+              style={{
+                padding: '8px 16px',
+                backgroundColor: '#10b981',
+                color: 'white',
+                border: 'none',
+                borderRadius: '4px',
+                cursor: 'pointer'
+              }}
+            >
+              Enable Sound Notifications
+            </button>
+          )}
           <button 
             onClick={() => setTestSound(true)}
             style={{
