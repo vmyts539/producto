@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npm install:*)",
+      "Bash(npm uninstall:*)",
+      "Bash(npm run dev:*)",
+      "Bash(curl:*)",
+      "Read(/Users/vasylmytskaniuk/Downloads/**)",
+      "Read(/Users/vasylmytskaniuk/Downloads/**)",
+      "Read(/Users/vasylmytskaniuk/Downloads/**)",
+      "Bash(npx tsc:*)",
+      "Bash(npm run type-check:*)",
+      "Bash(npm run lint)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
